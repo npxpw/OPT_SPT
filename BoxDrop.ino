@@ -1,0 +1,274 @@
+#define CHANNEL_DROP_RIGHT 1
+#define CHANNEL_DROP_LEFT  2
+
+volatile int dropbox_flag = 0;
+
+//////// CUBE DROPPER CONFIGURATION ////////
+// LEFT
+int cube_dropper_left_closed = 99;
+int cube_dropper_left_drop_1 = 0;
+int cube_dropper_left_drop_2 = 58;
+// RIGHT
+int cube_dropper_right_closed = 86;
+int cube_dropper_right_drop_1 = 57;
+int cube_dropper_right_drop_2 = 2;
+////////////////////////////////////////////
+
+int cube_drop_duration = 650;
+
+////////////////////////////////////////////////////////////
+
+void setupServo() {
+  servoWrite(CHANNEL_DROP_RIGHT, cube_dropper_right_closed);
+  servoWrite(CHANNEL_DROP_LEFT, cube_dropper_left_closed);
+}
+
+
+void waitAB() {
+  while (true) {
+    bool a = switchRead(A);
+    bool b = switchRead(B);
+
+    if (a && b) {
+      delay(80);
+
+      if (switchRead(A) && switchRead(B)) {
+        break;
+      }
+    }
+
+    delay(10);
+  }
+
+  while (switchRead(A) || switchRead(B)) {
+    delay(10);
+  }
+
+  delay(100);
+}
+
+int calibrateCubeDropper(byte channel, int position, const char *label) {
+  Serial.println("Calibration: " + String(label));
+
+  servoWrite(channel, position);
+
+  unsigned long pressStart = 0;
+  unsigned long lastAdjust = 0;
+
+  const int STEP = 3;
+  const int FIRST_DELAY = 300;
+  const int REPEAT_DELAY = 100;
+
+  while (true) {
+    bool a = switchRead(A);
+    bool b = switchRead(B);
+
+    // กด A และ B เพื่อยืนยัน
+    if (a && b) {
+      waitAB();
+
+      servoWrite(channel, position);
+
+      Serial.println(String(label) + " COMPLETE: " + String(position));
+
+      beep(50);
+      delay(100);
+
+      return position;
+    }
+
+    // กด A เพิ่มองศา
+    if (a && !b) {
+      if (pressStart == 0) {
+        pressStart = millis();
+        lastAdjust = millis();
+
+        position += STEP;
+        beep(20);
+      }
+      else if (millis() - pressStart >= FIRST_DELAY &&
+               millis() - lastAdjust >= REPEAT_DELAY) {
+
+        position += STEP;
+        lastAdjust = millis();
+      }
+
+      position = constrain(position, 0, 180);
+      servoWrite(channel, position);
+    }
+
+    // กด B ลดองศา
+    else if (b && !a) {
+      if (pressStart == 0) {
+        pressStart = millis();
+        lastAdjust = millis();
+
+        position -= STEP;
+        beep(20);
+      }
+      else if (millis() - pressStart >= FIRST_DELAY &&
+               millis() - lastAdjust >= REPEAT_DELAY) {
+
+        position -= STEP;
+        lastAdjust = millis();
+      }
+
+      position = constrain(position, 0, 180);
+      servoWrite(channel, position);
+    }
+
+    // ปล่อยปุ่ม
+    else if (!a && !b) {
+      pressStart = 0;
+      lastAdjust = 0;
+    }
+
+    delay(10);
+  }
+
+  return position;
+}
+
+void assemblyMode() {
+  lcdClear();
+  lcdSetTextSize(2);
+  lcdPrintText(2, 35, "ASSEMBLY MODE", 0xf800);
+  lcdPrintText(2, 65, " CUBE DROPPER", 0xf800);
+
+  Serial.println("CUBE DROPPER CALIBRATION");
+
+  waitAB();
+  beep(50);
+
+  // LEFT
+  cube_dropper_left_closed = calibrateCubeDropper(CHANNEL_DROP_LEFT, cube_dropper_left_closed, "LEFT CLOSED");
+
+  cube_dropper_left_drop_1 = calibrateCubeDropper(CHANNEL_DROP_LEFT, cube_dropper_left_drop_1, "LEFT DROP 1");
+
+  cube_dropper_left_drop_2 = calibrateCubeDropper(CHANNEL_DROP_LEFT, cube_dropper_left_drop_2, "LEFT DROP 2");
+
+  // RIGHT
+  cube_dropper_right_closed = calibrateCubeDropper(CHANNEL_DROP_RIGHT, cube_dropper_right_closed, "RIGHT CLOSED");
+
+  cube_dropper_right_drop_1 = calibrateCubeDropper(CHANNEL_DROP_RIGHT, cube_dropper_right_drop_1, "RIGHT DROP 1");
+
+  cube_dropper_right_drop_2 = calibrateCubeDropper(CHANNEL_DROP_RIGHT, cube_dropper_right_drop_2, "RIGHT DROP 2");
+
+  setupServo();
+
+  lcdClear();
+  lcdSetTextSize(2);
+  lcdPrintText(31, 55, "COMPLETE", 0x07E0);
+
+  // เสียงแจ้งเตือนเมื่อทำงานเสร็จ
+  beep(50);
+  delay(150);
+  beep(50);
+  delay(150);
+  beep(100);
+
+  Serial.println();
+  Serial.println("//////// CUBE DROPPER CONFIGURATION ////////");
+
+  Serial.println("// LEFT");
+  Serial.println("int cube_dropper_left_closed = " + String(cube_dropper_left_closed) + ";");
+  Serial.println("int cube_dropper_left_drop_1 = " + String(cube_dropper_left_drop_1) + ";");
+  Serial.println("int cube_dropper_left_drop_2 = " + String(cube_dropper_left_drop_2) + ";");
+
+  Serial.println("// RIGHT");
+  Serial.println("int cube_dropper_right_closed = " + String(cube_dropper_right_closed) + ";");
+  Serial.println("int cube_dropper_right_drop_1 = " + String(cube_dropper_right_drop_1) + ";");
+  Serial.println("int cube_dropper_right_drop_2 = " + String(cube_dropper_right_drop_2) + ";");
+
+  Serial.println("////////////////////////////////////////////");
+}
+
+void DropBoxLoop(void *pvParameters) {
+  while (true) {
+
+    int command = 0;
+
+    if (xSemaphoreTake(dropbox_mutex, 0) == pdTRUE) {
+      command = dropbox_flag;
+      dropbox_flag = 0;
+      xSemaphoreGive(dropbox_mutex);
+    }
+
+    switch (command) {
+
+      // LEFT
+      case -1:
+        cubeDropLeft('1');
+        break;
+
+      case 1:
+        cubeDropLeft('2');
+        break;
+
+      // RIGHT
+      case -2:
+        cubeDropRight('1');
+        break;
+
+      case 2:
+        cubeDropRight('2');
+        break;
+    }
+
+    vTaskDelay(pdMS_TO_TICKS(20));
+  }
+}
+
+void cubeDrop(byte channel, char slot) {
+  int position;
+  int closed_position;
+
+  if (channel == CHANNEL_DROP_RIGHT) {
+    closed_position = cube_dropper_right_closed;
+
+    switch (slot) {
+      case '1':
+        position = cube_dropper_right_drop_1;
+        break;
+
+      case '2':
+        position = cube_dropper_right_drop_2;
+        break;
+
+      default:
+        return;
+    }
+  }
+  else if (channel == CHANNEL_DROP_LEFT) {
+    closed_position = cube_dropper_left_closed;
+
+    switch (slot) {
+      case '1':
+        position = cube_dropper_left_drop_1;
+        break;
+
+      case '2':
+        position = cube_dropper_left_drop_2;
+        break;
+
+      default:
+        return;
+    }
+  }
+  else {
+    return;
+  }
+
+  servoWrite(channel, position);
+  vTaskDelay(pdMS_TO_TICKS(cube_drop_duration));
+
+  servoWrite(channel, closed_position);
+}
+
+void cubeDropLeft(char slot) {
+  cubeDrop(CHANNEL_DROP_LEFT, slot);
+}
+
+void cubeDropRight(char slot) {
+  cubeDrop(CHANNEL_DROP_RIGHT, slot);
+}
