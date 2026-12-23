@@ -1,2 +1,2 @@
-void Can1() {
+void Box1() {
 }
