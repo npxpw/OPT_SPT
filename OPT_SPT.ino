@@ -2,6 +2,9 @@
 #include <ESP32Encoder.h>
 #include <SoftI2C.h>
 
+extern SemaphoreHandle_t dropbox_mutex;
+void DropBoxLoop(void *pvParameters);
+
 #define NO_SWITCH_LR 0
 #define NO 0
 #define SWITCH_LR 1
@@ -51,9 +54,9 @@ void loop()
 {
   START();
 
-  Box1(); // ออกจากจุดสตาร์ท ไปหยิบกระป๋อง และไปวางแท่นที่ 1
-  // Box2();  // ไปหยิบกระป๋อง และไปวางแท่นที่ 2
-  // Box3();  // ไปหยิบกระป๋อง และไปวางแท่นที่ 3
-  // Box4();        // ไปหยิบกระป๋อง และไปวางแท่นที่ 4 (ถ้ามี)
+  Box1(); // ออกจากจุดสตาร์ทและไปวางลูกบาศก์ที่ 1
+  // Box2();  // ไปวางลูกบาศก์ที่ 2
+  // Box3();  // ไปวางลูกบาศก์ที่ 3
+  // Box4();        // ไปวางลูกบาศก์ที่ 4
   // EndMission();  // เสร็จแล้ววิ่งไปจุดจบ
 }
