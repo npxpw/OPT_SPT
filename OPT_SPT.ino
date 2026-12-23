@@ -42,17 +42,7 @@ void setup() {
 
   dropbox_mutex = xSemaphoreCreateMutex();
 
-if (dropbox_mutex != NULL) {
-  xTaskCreatePinnedToCore(
-    DropBoxLoop,
-    "DropBoxLoop",
-    2048,
-    NULL,
-    1,
-    NULL,
-    1
-  );
-}
+if (dropbox_mutex != NULL) xTaskCreatePinnedToCore(DropBoxLoop, "DropBoxLoop", 2048, NULL, 1, NULL, 1);
 
   /////////////////////////// เปิดอ่านค่า เซนเซอร์ ///////////////////////////
   assemblyMode();                             // ประกอบ และปรับค่า Servo
