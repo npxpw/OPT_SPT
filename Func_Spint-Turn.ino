@@ -1,454 +1,215 @@
-void spinDegree(int relative_degree) {
-  int min_speed = 20;                             // ความเร็วต่ำสุด
-  int max_speed = 100;                            // ความเร็วสูงสุด
-  float kp = 1.1;                                 // KP
-  float kd = 1.0;                                 // KD
-  float small_angle_threshold = 30;               // หุ่นยนต์จะใช้ความเร็วต่ำสุดเมื่อเข้าใกล้องศาที่กำหนด
-  float stop_threshold = 1.0;                     // กำหนดความคลาดเคลื่อนที่ยอมรับได้
-  unsigned long timer_turn = 0;
-  float previous_error = 0;
-  float target_degree = current_degree + relative_degree;
-  if (target_degree > 180) target_degree -= 360;
-  if (target_degree < -180) target_degree += 360;
-  current_degree = target_degree;
-  while (1) {
-    float current_angle = angleRead(YAW);
-    float error = target_degree - current_angle;
-    if (error > 180) error -= 360;
-    else if (error < -180) error += 360;
-    float derivative = error - previous_error;
-    int pd_value = (error * kp) + (derivative * kd);
-    if (pd_value > max_speed) pd_value = max_speed;
-    else if (pd_value < -max_speed) pd_value = -max_speed;
-    if (error > stop_threshold && error < small_angle_threshold) {
-      // motorWrite(min_speed, min_speed, -min_speed, -min_speed);
-      motorWrite(1, min_speed);
-      motorWrite(2, -min_speed);
-      timer_turn = millis();
-    } else if (error < -stop_threshold && error > -small_angle_threshold) {
-      // motorWrite(-min_speed, -min_speed, min_speed, min_speed);
-      motorWrite(1, -min_speed);   
-      motorWrite(2, min_speed);
-      timer_turn = millis();
-    } else if (error >= -stop_threshold && error <= stop_threshold) {
-      motorStop();
-      if (millis() - timer_turn >= 100) break;
-    } else {
-      // motorWrite(pd_value, pd_value, -pd_value, -pd_value);
-      motorWrite(1, pd_value);
-      motorWrite(2, -pd_value);
-      timer_turn = millis();
-    }
-    previous_error = error;
-  }
-}
+struct TurnConfig {
+  int min_speed;
+  int max_speed;
+  float kp;
+  float kd;
+  float small_angle_threshold;
+  float stop_threshold;
+  bool use_min_speed;
+  bool stop_when_reached;
+};
 
-void spinDegree_slow(int relative_degree) {
-  int min_speed = 20;                             // ความเร็วต่ำสุด
-  int max_speed = 40;                            // ความเร็วสูงสุด
-  float kp = 1.2;                                 // KP
-  float kd = 1.0;                                 // KD
-  float small_angle_threshold = 30;               // หุ่นยนต์จะใช้ความเร็วต่ำสุดเมื่อเข้าใกล้องศาที่กำหนด
-  float stop_threshold = 1.0;                     // กำหนดความคลาดเคลื่อนที่ยอมรับได้
-  unsigned long timer_turn = 0;
-  float previous_error = 0;
-  float target_degree = current_degree + relative_degree;
-  if (target_degree > 180) target_degree -= 360;
-  if (target_degree < -180) target_degree += 360;
-  current_degree = target_degree;
-  while (1) {
-    float current_angle = angleRead(YAW);
-    float error = target_degree - current_angle;
-    if (error > 180) error -= 360;
-    else if (error < -180) error += 360;
-    float derivative = error - previous_error;
-    int pd_value = (error * kp) + (derivative * kd);
-    if (pd_value > max_speed) pd_value = max_speed;
-    else if (pd_value < -max_speed) pd_value = -max_speed;
-    if (error > stop_threshold && error < small_angle_threshold) {
-      // motorWrite(min_speed, min_speed, -min_speed, -min_speed);
-      motorWrite(1, min_speed);
-      motorWrite(2, -min_speed);
-      timer_turn = millis();
-    } else if (error < -stop_threshold && error > -small_angle_threshold) {
-      // motorWrite(-min_speed, -min_speed, min_speed, min_speed);
-      motorWrite(1, -min_speed);
-      motorWrite(2, min_speed);
-      timer_turn = millis();
-    } else if (error >= -stop_threshold && error <= stop_threshold) {
-      motorStop();
-      if (millis() - timer_turn >= 100) break;
-    } else {
-      // motorWrite(pd_value, pd_value, -pd_value, -pd_value);
-      motorWrite(1, pd_value);
-      motorWrite(2, -pd_value);
-      timer_turn = millis();
-    }
-    previous_error = error;
-  }
-}
+struct TurnMoveConfig {
+  int min_speed;
+  int max_speed;
+  float kp;
+  float kd;
+  float small_angle_threshold;
+  float stop_threshold;
+  int relative_degree;
+  byte mode;
+};
 
-void spinDegreeB(int relative_degree) {
-  int min_speed = 35;                             // ความเร็วต่ำสุด
-  int max_speed = 50;                            // ความเร็วสูงสุด
-  float kp = 2.0;                                 // KP
-  float kd = 1.0;                                 // KD
-  float small_angle_threshold = 30;               // หุ่นยนต์จะใช้ความเร็วต่ำสุดเมื่อเข้าใกล้องศาที่กำหนด
-  float stop_threshold = 1.0;                     // กำหนดความคลาดเคลื่อนที่ยอมรับได้
+void TurnMove(TurnMoveConfig config) {
   unsigned long timer_turn = 0;
   float previous_error = 0;
-  float target_degree = current_degree + relative_degree;
-  if (target_degree > 180) target_degree -= 360;
-  if (target_degree < -180) target_degree += 360;
-  current_degree = target_degree;
-  while (1) {
-    float current_angle = angleRead(YAW);
-    float error = target_degree - current_angle;
-    if (error > 180) error -= 360;
-    else if (error < -180) error += 360;
-    float derivative = error - previous_error;
-    int pd_value = (error * kp) + (derivative * kd);
-    if (pd_value > max_speed) pd_value = max_speed;
-    else if (pd_value < -max_speed) pd_value = -max_speed;
-    if (error > stop_threshold && error < small_angle_threshold) {
-      // motorWrite(min_speed, min_speed, -min_speed, -min_speed);
-      motorWrite(1, min_speed);
-      motorWrite(2, -min_speed);
-      timer_turn = millis();
-    } else if (error < -stop_threshold && error > -small_angle_threshold) {
-      // motorWrite(-min_speed, -min_speed, min_speed, min_speed);
-      motorWrite(1, -min_speed);
-      motorWrite(2, min_speed);
-      timer_turn = millis();
-    } else if (error >= -stop_threshold && error <= stop_threshold) {
-      motorStop();
-      if (millis() - timer_turn >= 100) break;
-    } else {
-      // motorWrite(pd_value, pd_value, -pd_value, -pd_value);
-      motorWrite(1, pd_value);
-      motorWrite(2, -pd_value);
-      timer_turn = millis();
-    }
-    previous_error = error;
-  }
-}
 
-void spinDegreeC(int relative_degree) {
-  int min_speed = 30;                             // ความเร็วต่ำสุด
-  int max_speed = 30;                            // ความเร็วสูงสุด
-  float kp = 3.0;                                 // KP
-  float kd = 1.0;                                 // KD
-  float small_angle_threshold = 30;               // หุ่นยนต์จะใช้ความเร็วต่ำสุดเมื่อเข้าใกล้องศาที่กำหนด
-  float stop_threshold = 1.0;                     // กำหนดความคลาดเคลื่อนที่ยอมรับได้
-  unsigned long timer_turn = 0;
-  float previous_error = 0;
-  float target_degree = current_degree + relative_degree;
-  if (target_degree > 180) target_degree -= 360;
-  if (target_degree < -180) target_degree += 360;
-  current_degree = target_degree;
-  while (1) {
-    float current_angle = angleRead(YAW);
-    float error = target_degree - current_angle;
-    if (error > 180) error -= 360;
-    else if (error < -180) error += 360;
-    float derivative = error - previous_error;
-    int pd_value = (error * kp) + (derivative * kd);
-    if (pd_value > max_speed) pd_value = max_speed;
-    else if (pd_value < -max_speed) pd_value = -max_speed;
-    if (error > stop_threshold && error < small_angle_threshold) {
-      // motorWrite(min_speed, min_speed, -min_speed, -min_speed);
-      motorWrite(1, min_speed);
-      motorWrite(2, -min_speed);
-      timer_turn = millis();
-    } else if (error < -stop_threshold && error > -small_angle_threshold) {
-      // motorWrite(-min_speed, -min_speed, min_speed, min_speed);
-      motorWrite(1, -min_speed);
-      motorWrite(2, min_speed);
-      timer_turn = millis();
-    } else if (error >= -stop_threshold && error <= stop_threshold) {
-      motorStop();
-      if (millis() - timer_turn >= 100) break;
-    } else {
-      // motorWrite(pd_value, pd_value, -pd_value, -pd_value);
-      motorWrite(1, pd_value);
-      motorWrite(2, -pd_value);
-      timer_turn = millis();
-    }
-    previous_error = error;
-  }
-}
+  float target_degree = current_degree + config.relative_degree;
 
-void turnDegreeFront(int relative_degree) {
-  int min_speed = 35;                // ความเร็วต่ำสุด
-  int max_speed = 100;               // ความเร็วสูงสุด
-  float kp = 0.8;                    // KP
-  float kd = 0.1;                    // KD
-  float small_angle_threshold = 60;  // หุ่นยนต์จะใช้ความเร็วต่ำสุดเมื่อเข้าใกล้องศาที่กำหนด
-  float stop_threshold = 9.75;       // กำหนดความคลาดเคลื่อนที่ยอมรับได้
-  unsigned long timer_turn = 0;
-  float previous_error = 0;
-  float target_degree = current_degree + relative_degree;
   if (target_degree > 180) target_degree -= 360;
   if (target_degree < -180) target_degree += 360;
+
   current_degree = target_degree;
+
   while (1) {
     float current_angle = angleRead(YAW);
     float error = target_degree - current_angle;
+
     if (error > 180) error -= 360;
     else if (error < -180) error += 360;
+
     float derivative = error - previous_error;
-    int pd_value = (error * kp) + (derivative * kd);
-    if (pd_value > max_speed) pd_value = max_speed;
-    else if (pd_value < -max_speed) pd_value = -max_speed;
-    if (error > stop_threshold && error < small_angle_threshold) {
-      // motorWrite(min_speed, min_speed, 0, 0);
-      motorWrite(1, min_speed);
-      motorWrite(2, 0);
+    int pd_value = (error * config.kp) + (derivative * config.kd);
+
+    if (pd_value > config.max_speed) pd_value = config.max_speed;
+    else if (pd_value < -config.max_speed) pd_value = -config.max_speed;
+
+    if (error > config.stop_threshold &&
+        error < config.small_angle_threshold) {
+
+      if (config.mode == 0) motorWrite(config.min_speed, config.min_speed, 0, 0);
+      else motorWrite(1, 0), motorWrite(2, -config.min_speed);
+
       timer_turn = millis();
-    } else if (error < -stop_threshold && error > -small_angle_threshold) {
-      // motorWrite(0, 0, min_speed, min_speed);
-      motorWrite(1, 0);
-      motorWrite(2, min_speed);
+
+    } else if (error < -config.stop_threshold &&
+               error > -config.small_angle_threshold) {
+
+      if (config.mode == 0) motorWrite(0, 0, config.min_speed, config.min_speed);
+      else motorWrite(1, -config.min_speed), motorWrite(2, 0);
+
       timer_turn = millis();
-    } else if (error >= -stop_threshold && error <= stop_threshold) {
+
+    } else if (error >= -config.stop_threshold &&
+               error <= config.stop_threshold) {
+
       motorStop();
       break;
+
     } else {
-      if (error <= 0) {
-        // motorWrite(20, 20, -pd_value, -pd_value);
-        motorWrite(1, 20);
-        motorWrite(2, -pd_value);
+
+      if (config.mode == 0) {
+        if (error <= 0) motorWrite(config.min_speed, config.min_speed, -pd_value, -pd_value);
+        else motorWrite(pd_value, pd_value, config.min_speed, config.min_speed);
+      } else {
+        if (error <= 0) {
+          motorWrite(1, pd_value);
+          motorWrite(2, -20);
+        } else {
+          motorWrite(1, -20);
+          motorWrite(2, -pd_value);
+        }
       }
-      else if (error > 0) {
-        // motorWrite(pd_value, pd_value, 20, 20);
-        motorWrite(1, pd_value);
-        motorWrite(2, 20);
-      }
+
       timer_turn = millis();
     }
+
     previous_error = error;
   }
 }
+
+void TurnDegree(int relative_degree, TurnConfig config) {
+  unsigned long timer_turn = 0;
+  float previous_error = 0;
+
+  float target_degree = current_degree + relative_degree;
+
+  if (target_degree > 180) target_degree -= 360;
+  if (target_degree < -180) target_degree += 360;
+
+  current_degree = target_degree;
+
+  while (1) {
+    float current_angle = angleRead(YAW);
+    float error = target_degree - current_angle;
+
+    if (error > 180) error -= 360;
+    else if (error < -180) error += 360;
+
+    float derivative = error - previous_error;
+    int pd_value = (error * config.kp) + (derivative * config.kd);
+
+    if (pd_value > config.max_speed) pd_value = config.max_speed;
+    else if (pd_value < -config.max_speed) pd_value = -config.max_speed;
+
+    if (error > config.stop_threshold &&
+        error < config.small_angle_threshold) {
+
+      motorWrite(1, config.min_speed);
+      motorWrite(2, -config.min_speed);
+      timer_turn = millis();
+
+    } else if (error < -config.stop_threshold &&
+               error > -config.small_angle_threshold) {
+
+      motorWrite(1, -config.min_speed);
+      motorWrite(2, config.min_speed);
+      timer_turn = millis();
+
+    } else if (error >= -config.stop_threshold &&
+               error <= config.stop_threshold) {
+
+      motorStop();
+
+      if (config.stop_when_reached) break;
+      if (millis() - timer_turn >= 100) break;
+
+    } else {
+
+      motorWrite(1, pd_value);
+      motorWrite(2, -pd_value);
+      timer_turn = millis();
+    }
+
+    previous_error = error;
+  }
+}
+
+// หมุนปกติ
+void spinDegree(int degree) {
+  TurnDegree(degree, {20, 100, 1.1, 1.0, 30, 1.0, true, false});
+}
+
+// หมุนช้า
+void spinDegree_slow(int degree) {
+  TurnDegree(degree, {20, 40, 1.2, 1.0, 30, 1.0, true, false});
+}
+
+// หมุนแบบ B
+void spinDegreeB(int degree) {
+  TurnDegree(degree, {35, 50, 2.0, 1.0, 30, 1.0, true, false});
+}
+
+// หมุนแบบ C
+void spinDegreeC(int degree) {
+  TurnDegree(degree, {30, 30, 3.0, 1.0, 30, 1.0, true, false});
+}
+
 void turnDegreeFront(int speedLeft, int speedRight) {
-  int min_speed = 0;
-  int max_speed = 0;
-  if (speedLeft < speedRight) {
-    min_speed = speedLeft;
-    max_speed = speedRight;
-  } else {
-    min_speed = speedRight;
-    max_speed = speedLeft;
-  }
-  float kp = 2.8;                   // KP
-  float kd = 0.1;                    // KD
-  float small_angle_threshold = 20;  // หุ่นยนต์จะใช้ความเร็วต่ำสุดเมื่อเข้าใกล้องศาที่กำหนด
-  float stop_threshold = 9.75;       // กำหนดความคลาดเคลื่อนที่ยอมรับได้
-  unsigned long timer_turn = 0;
-  float previous_error = 0;
-  int relative_degree = 0;
-  if (speedLeft < speedRight) relative_degree = -90;
-  else relative_degree = 90;
-  float target_degree = current_degree + relative_degree;
-  if (target_degree > 180) target_degree -= 360;
-  if (target_degree < -180) target_degree += 360;
-  current_degree = target_degree;
-  while (1) {
-    float current_angle = angleRead(YAW);
-    float error = target_degree - current_angle;
-    if (error > 180) error -= 360;
-    else if (error < -180) error += 360;
-    float derivative = error - previous_error;
-    int pd_value = (error * kp) + (derivative * kd);
-    if (pd_value > max_speed) pd_value = max_speed;
-    else if (pd_value < -max_speed) pd_value = -max_speed;
-    if (error > stop_threshold && error < small_angle_threshold) {
-      motorWrite(min_speed, min_speed, 0, 0);
-      timer_turn = millis();
-    } else if (error < -stop_threshold && error > -small_angle_threshold) {
-      motorWrite(0, 0, min_speed, min_speed);
-      timer_turn = millis();
-    } else if (error >= -stop_threshold && error <= stop_threshold) {
-       motorStop();
-      break;
-    } else {
-      if (error <= 0) motorWrite(min_speed, min_speed, -pd_value, -pd_value);
-      else if (error > 0) motorWrite(pd_value, pd_value, min_speed, min_speed);
-      timer_turn = millis();
-    }
-    previous_error = error;
-  }
+  int min_speed = min(speedLeft, speedRight);
+  int max_speed = max(speedLeft, speedRight);
+
+  int relative_degree = (speedLeft < speedRight) ? -90 : 90;
+
+  TurnMove({
+    min_speed,
+    max_speed,
+    2.8,
+    0.1,
+    20,
+    9.75,
+    relative_degree,
+    0
+  });
 }
 
 void turnDegreeBack(int relative_degree) {
-  int min_speed = 30;                // ความเร็วต่ำสุด
-  int max_speed = 100;               // ความเร็วสูงสุด
-  float kp = 1.25;                   // KP
-  float kd = 0.1;                    // KD
-  float small_angle_threshold = 60;  // หุ่นยนต์จะใช้ความเร็วต่ำสุดเมื่อเข้าใกล้องศาที่กำหนด
-  float stop_threshold = 25.5;       // กำหนดความคลาดเคลื่อนที่ยอมรับได้
-  unsigned long timer_turn = 0;
-  float previous_error = 0;
-  float target_degree = current_degree + relative_degree;
-  if (target_degree > 180) target_degree -= 360;
-  if (target_degree < -180) target_degree += 360;
-  current_degree = target_degree;
-  while (1) {
-    float current_angle = angleRead(YAW);
-    float error = target_degree - current_angle;
-    if (error > 180) error -= 360;
-    else if (error < -180) error += 360;
-    float derivative = error - previous_error;
-    int pd_value = (error * kp) + (derivative * kd);
-    if (pd_value > max_speed) pd_value = max_speed;
-    else if (pd_value < -max_speed) pd_value = -max_speed;
-    if (error > stop_threshold && error < small_angle_threshold) {
-      // motorWrite(0, 0, -min_speed, -min_speed);
-      motorWrite(1, 0);
-      motorWrite(2, -min_speed);
-      timer_turn = millis();
-    } else if (error < -stop_threshold && error > -small_angle_threshold) {
-      // motorWrite(-min_speed, -min_speed, 0, 0);
-      motorWrite(1, -min_speed);
-      motorWrite(2, 0);
-      timer_turn = millis();
-    } else if (error >= -stop_threshold && error <= stop_threshold) {
-      motorStop();
-      break;
-    } else {
-      if (error <= 0) {
-        // motorWrite(pd_value, pd_value, -20, -20);
-        motorWrite(1, pd_value);
-        motorWrite(2, -20);
-      }
-      else if (error > 0) {
-        // motorWrite(-20, -20, pd_value, pd_value);
-        motorWrite(1, -20);
-        motorWrite(2, -pd_value);
-      }
-      timer_turn = millis();
-    }
-    previous_error = error;
-  }
+  TurnMove({
+    30,
+    100,
+    1.25,
+    0.1,
+    60,
+    25.5,
+    relative_degree,
+    1
+  });
 }
+
 void turnDegreeBack(int speedRight, int speedLeft) {
-  int min_speed = 0;
-  int max_speed = 0;
-  if (speedLeft < speedRight) {
-    min_speed = speedLeft;
-    max_speed = speedRight;
-  } else {
-    min_speed = speedRight;
-    max_speed = speedLeft;
-  }
-  float kp = 2.8;                   // KP
-  float kd = 0.1;                    // KD
-  float small_angle_threshold = 20;  // หุ่นยนต์จะใช้ความเร็วต่ำสุดเมื่อเข้าใกล้องศาที่กำหนด
-  float stop_threshold = 9.75;       // กำหนดความคลาดเคลื่อนที่ยอมรับได้
-  unsigned long timer_turn = 0;
-  float previous_error = 0;
-  int relative_degree = 0;
-  if (speedLeft < speedRight) relative_degree = 90;
-  else relative_degree = -90;
-  float target_degree = current_degree + relative_degree;
-  if (target_degree > 180) target_degree -= 360;
-  if (target_degree < -180) target_degree += 360;
-  current_degree = target_degree;
-  while (1) {
-    float current_angle = angleRead(YAW);
-    float error = target_degree - current_angle;
-    if (error > 180) error -= 360;
-    else if (error < -180) error += 360;
-    float derivative = error - previous_error;
-    int pd_value = (error * kp) + (derivative * kd);
-    if (pd_value > max_speed) pd_value = max_speed;
-    else if (pd_value < -max_speed) pd_value = -max_speed;
-    if (error > stop_threshold && error < small_angle_threshold) {
-      motorWrite(0, 0, -min_speed, -min_speed);
-      timer_turn = millis();
-    } else if (error < -stop_threshold && error > -small_angle_threshold) {
-      motorWrite(-min_speed, -min_speed, 0, 0);
-      timer_turn = millis();
-    } else if (error >= -stop_threshold && error <= stop_threshold) {
-      motorStop();
-      break;
-    } else {
-      if (error <= 0) motorWrite(pd_value, pd_value, -min_speed, -min_speed);
-      else if (error > 0) motorWrite(-min_speed, -min_speed, -pd_value, -pd_value);
-      timer_turn = millis();
-    }
-    previous_error = error;
-  }
-}
-void LL(float time) {
-  float target_degree = current_degree - 90;
-  if (target_degree > 180) target_degree -= 360;
-  if (target_degree < -180) target_degree += 360;
-  current_degree = target_degree;
-  // motorWrite(-100, -100, 100, 100);
-  motorWrite(1, -100);
-  motorWrite(2, 100);
-  delay(time * power_factor);
-  motorStop();
-  delay(50);
-}
+  int min_speed = min(speedLeft, speedRight);
+  int max_speed = max(speedLeft, speedRight);
 
-void RR(float time) {
-  float target_degree = current_degree + 90;
-  if (target_degree > 180) target_degree -= 360;
-  if (target_degree < -180) target_degree += 360;
-  current_degree = target_degree;
-  // motorWrite(100, 100, -100, -100);
-  motorWrite(1, 100);
-  motorWrite(2, -100);
-  delay(time * power_factor);
-  motorStop();
-  delay(50);
-}
+  int relative_degree = (speedLeft < speedRight) ? 90 : -90;
 
-void TL(float time) {
-  float target_degree = current_degree - 90;
-  if (target_degree > 180) target_degree -= 360;
-  if (target_degree < -180) target_degree += 360;
-  current_degree = target_degree;
-  // motorWrite(20, 20, 100, 100);
-  motorWrite(1, 20);
-  motorWrite(2, 100);
-  delay(time * power_factor);
-  motorStop();
-}
-
-void TR(float time) {
-  float target_degree = current_degree + 90;
-  if (target_degree > 180) target_degree -= 360;
-  if (target_degree < -180) target_degree += 360;
-  current_degree = target_degree;
-  // motorWrite(100, 100, 20, 20);
-  motorWrite(1, 100);
-  motorWrite(2, 20);
-  delay(time * power_factor);
-  motorStop();
-}
-
-void TL_B(float time) {
-  float target_degree = current_degree + 90;
-  if (target_degree > 180) target_degree -= 360;
-  if (target_degree < -180) target_degree += 360;
-  current_degree = target_degree;
-  // motorWrite(20, 20, -100, -100);
-  motorWrite(1, 20);
-  motorWrite(2, -100);
-  delay(time * power_factor);
-  motorStop();
-}
-
-void TR_B(float time) {
-  float target_degree = current_degree - 90;
-  if (target_degree > 180) target_degree -= 360;
-  if (target_degree < -180) target_degree += 360;
-  current_degree = target_degree;
-  // motorWrite(-100, -100, 20, 20);
-  motorWrite(1, -100);
-  motorWrite(2, 20);
-  delay(time * power_factor);
-  motorStop();
+  TurnMove({
+    min_speed,
+    max_speed,
+    2.8,
+    0.1,
+    20,
+    9.75,
+    relative_degree,
+    0
+  });
 }
