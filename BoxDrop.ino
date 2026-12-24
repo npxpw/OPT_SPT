@@ -24,8 +24,8 @@ int cube_dropper_right_drop_2 = 2;
 int cube_drop_duration = 650;
 
 // SERVO SPEED CONFIGURATION
-const int SERVO_STEP = 2;
-const int SERVO_STEP_DELAY = 15;
+const int SERVO_STEP = 3;
+const int SERVO_STEP_DELAY = 7;
 
 ////////////////////////////////////////////////////////////
 
