@@ -3,9 +3,6 @@
 SemaphoreHandle_t dropbox_mutex;
 
 void DropBoxLoop(void *pvParameters);
-void cubeDrop(byte channel, char slot);
-void cubeDropLeft(char slot);
-void cubeDropRight(char slot);
 
 #define CHANNEL_DROP_RIGHT 1
 #define CHANNEL_DROP_LEFT 2
@@ -215,44 +212,6 @@ void assemblyMode()
   Serial.println("////////////////////////////////////////////");
 }
 
-void DropBoxLoop(void *pvParameters)
-{
-  while (true)
-  {
-    int command = 0;
-
-    if (xSemaphoreTake(dropbox_mutex, 0) == pdTRUE)
-    {
-      command = dropbox_flag;
-      dropbox_flag = 0;
-      xSemaphoreGive(dropbox_mutex);
-    }
-
-    switch (command)
-    {
-      // LEFT
-      case -1:
-        cubeDropLeft('1');
-        break;
-
-      case 1:
-        cubeDropLeft('2');
-        break;
-
-      // RIGHT
-      case -2:
-        cubeDropRight('1');
-        break;
-
-      case 2:
-        cubeDropRight('2');
-        break;
-    }
-
-    vTaskDelay(pdMS_TO_TICKS(20));
-  }
-}
-
 void cubeDrop(byte channel, char slot)
 {
   int position;
@@ -337,4 +296,42 @@ void cubeDropLeft(char slot)
 void cubeDropRight(char slot)
 {
   cubeDrop(CHANNEL_DROP_RIGHT, slot);
+}
+
+void DropBoxLoop(void *pvParameters)
+{
+  while (true)
+  {
+    int command = 0;
+
+    if (xSemaphoreTake(dropbox_mutex, 0) == pdTRUE)
+    {
+      command = dropbox_flag;
+      dropbox_flag = 0;
+      xSemaphoreGive(dropbox_mutex);
+    }
+
+    switch (command)
+    {
+      // LEFT
+      case -1:
+        cubeDropLeft('1');
+        break;
+
+      case 1:
+        cubeDropLeft('2');
+        break;
+
+      // RIGHT
+      case -2:
+        cubeDropRight('1');
+        break;
+
+      case 2:
+        cubeDropRight('2');
+        break;
+    }
+
+    vTaskDelay(pdMS_TO_TICKS(20));
+  }
 }
