@@ -1,7 +1,11 @@
+
 // ประกาศตัวแปรและฟังก์ชันก่อนใช้งาน
 SemaphoreHandle_t dropbox_mutex;
 
 void DropBoxLoop(void *pvParameters);
+void cubeDrop(byte channel, char slot);
+void cubeDropLeft(char slot);
+void cubeDropRight(char slot);
 
 #define CHANNEL_DROP_RIGHT 1
 #define CHANNEL_DROP_LEFT 2
@@ -13,6 +17,7 @@ volatile int dropbox_flag = 0;
 int cube_dropper_left_closed = 99;
 int cube_dropper_left_drop_1 = 0;
 int cube_dropper_left_drop_2 = 58;
+
 // RIGHT
 int cube_dropper_right_closed = 86;
 int cube_dropper_right_drop_1 = 57;
@@ -20,6 +25,10 @@ int cube_dropper_right_drop_2 = 2;
 ////////////////////////////////////////////
 
 int cube_drop_duration = 650;
+
+// SERVO SPEED CONFIGURATION
+const int SERVO_STEP = 2;
+const int SERVO_STEP_DELAY = 15;
 
 ////////////////////////////////////////////////////////////
 
@@ -107,7 +116,6 @@ int calibrateCubeDropper(byte channel, int position, const char *label)
       else if (millis() - pressStart >= FIRST_DELAY &&
                millis() - lastAdjust >= REPEAT_DELAY)
       {
-
         position += STEP;
         lastAdjust = millis();
       }
@@ -130,7 +138,6 @@ int calibrateCubeDropper(byte channel, int position, const char *label)
       else if (millis() - pressStart >= FIRST_DELAY &&
                millis() - lastAdjust >= REPEAT_DELAY)
       {
-
         position -= STEP;
         lastAdjust = millis();
       }
@@ -208,73 +215,10 @@ void assemblyMode()
   Serial.println("////////////////////////////////////////////");
 }
 
-void cubeDrop(byte channel, char slot)
-{
-  int position;
-  int closed_position;
-
-  if (channel == CHANNEL_DROP_RIGHT)
-  {
-    closed_position = cube_dropper_right_closed;
-
-    switch (slot)
-    {
-    case '1':
-      position = cube_dropper_right_drop_1;
-      break;
-
-    case '2':
-      position = cube_dropper_right_drop_2;
-      break;
-
-    default:
-      return;
-    }
-  }
-  else if (channel == CHANNEL_DROP_LEFT)
-  {
-    closed_position = cube_dropper_left_closed;
-
-    switch (slot)
-    {
-    case '1':
-      position = cube_dropper_left_drop_1;
-      break;
-
-    case '2':
-      position = cube_dropper_left_drop_2;
-      break;
-
-    default:
-      return;
-    }
-  }
-  else
-  {
-    return;
-  }
-
-  servoWrite(channel, position);
-  vTaskDelay(pdMS_TO_TICKS(cube_drop_duration));
-
-  servoWrite(channel, closed_position);
-}
-
-void cubeDropLeft(char slot)
-{
-  cubeDrop(CHANNEL_DROP_LEFT, slot);
-}
-
-void cubeDropRight(char slot)
-{
-  cubeDrop(CHANNEL_DROP_RIGHT, slot);
-}
-
 void DropBoxLoop(void *pvParameters)
 {
   while (true)
   {
-
     int command = 0;
 
     if (xSemaphoreTake(dropbox_mutex, 0) == pdTRUE)
@@ -286,26 +230,111 @@ void DropBoxLoop(void *pvParameters)
 
     switch (command)
     {
+      // LEFT
+      case -1:
+        cubeDropLeft('1');
+        break;
 
-    // LEFT
-    case -1:
-      cubeDropLeft('1');
-      break;
+      case 1:
+        cubeDropLeft('2');
+        break;
 
-    case 1:
-      cubeDropLeft('2');
-      break;
+      // RIGHT
+      case -2:
+        cubeDropRight('1');
+        break;
 
-    // RIGHT
-    case -2:
-      cubeDropRight('1');
-      break;
-
-    case 2:
-      cubeDropRight('2');
-      break;
+      case 2:
+        cubeDropRight('2');
+        break;
     }
 
     vTaskDelay(pdMS_TO_TICKS(20));
   }
+}
+
+void cubeDrop(byte channel, char slot)
+{
+  int position;
+  int closed_position;
+
+  if (channel == CHANNEL_DROP_RIGHT)
+  {
+    closed_position = cube_dropper_right_closed;
+
+    switch (slot)
+    {
+      case '1':
+        position = cube_dropper_right_drop_1;
+        break;
+
+      case '2':
+        position = cube_dropper_right_drop_2;
+        break;
+
+      default:
+        return;
+    }
+  }
+  else if (channel == CHANNEL_DROP_LEFT)
+  {
+    closed_position = cube_dropper_left_closed;
+
+    switch (slot)
+    {
+      case '1':
+        position = cube_dropper_left_drop_1;
+        break;
+
+      case '2':
+        position = cube_dropper_left_drop_2;
+        break;
+
+      default:
+        return;
+    }
+  }
+  else
+  {
+    return;
+  }
+
+  int current = closed_position;
+
+  // ค่อย ๆ หมุนไปตำแหน่งปล่อย
+  while (current != position)
+  {
+    if (position > current)
+      current = min(current + SERVO_STEP, position);
+    else
+      current = max(current - SERVO_STEP, position);
+
+    servoWrite(channel, current);
+    vTaskDelay(pdMS_TO_TICKS(SERVO_STEP_DELAY));
+  }
+
+  // ค้างตำแหน่งปล่อย
+  vTaskDelay(pdMS_TO_TICKS(cube_drop_duration));
+
+  // ค่อย ๆ หมุนกลับตำแหน่งปิด
+  while (current != closed_position)
+  {
+    if (closed_position > current)
+      current = min(current + SERVO_STEP, closed_position);
+    else
+      current = max(current - SERVO_STEP, closed_position);
+
+    servoWrite(channel, current);
+    vTaskDelay(pdMS_TO_TICKS(SERVO_STEP_DELAY));
+  }
+}
+
+void cubeDropLeft(char slot)
+{
+  cubeDrop(CHANNEL_DROP_LEFT, slot);
+}
+
+void cubeDropRight(char slot)
+{
+  cubeDrop(CHANNEL_DROP_RIGHT, slot);
 }
