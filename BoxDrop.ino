@@ -66,7 +66,6 @@ int calibrateCubeDropper(byte channel, int position, const char *label)
 
   lcdClear();
   lcdPrintText(2, 35, "CALIBRATION", 0xf800);
-  lcdPrintText(2, 55, label, 0xf800);
 
   servoWrite(channel, position);
 
@@ -158,28 +157,6 @@ int calibrateCubeDropper(byte channel, int position, const char *label)
 
 void assemblyMode()
 {
-  while (!Serial)
-  {
-    lcdClear();
-    lcdSetTextSize(2);
-    lcdPrintText(2, 35, "  ASSEMBLY   ", 0xf800);
-    lcdPrintText(2, 65, "    MODE     ", 0xf800);
-
-    lcdSetTextSize(1);
-    lcdPrintText(2, 118, " CONNECT SERIAL ", 0xffff);
-
-    delay(200);
-  }
-
-  beep(50);
-  delay(50);
-  beep(50);
-
-  lcdSetTextSize(1);
-  lcdPrintText(2, 118, " SERIAL CONNECTED ", 0x07e0);
-
-  // Phase Complete
-
   lcdClear();
   lcdSetTextSize(2);
   lcdPrintText(2, 35, "ASSEMBLY MODE", 0xf800);
