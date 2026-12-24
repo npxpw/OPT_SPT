@@ -172,9 +172,9 @@ void assemblyMode()
   // LEFT
   cube_dropper_left_closed = calibrateCubeDropper(CHANNEL_DROP_LEFT, cube_dropper_left_closed, "ตำแหน่งปิดซ้าย LEFT CLOSED");
 
-  cube_dropper_left_drop_1 = calibrateCubeDropper(CHANNEL_DROP_LEFT, cube_dropper_left_drop_1, "ตำแหน่งปล่อยซ้ายช่อง 1 (นับจากซ้ายไปขวา)");
+  cube_dropper_left_drop_1 = calibrateCubeDropper(CHANNEL_DROP_LEFT, cube_dropper_left_drop_1, "ตำแหน่งปล่อยซ้ายช่อง 1 (นับจากขวาไปซ้าย)");
 
-  cube_dropper_left_drop_2 = calibrateCubeDropper(CHANNEL_DROP_LEFT, cube_dropper_left_drop_2, "ตำแหน่งปล่อยซ้ายช่อง 2 (นับจากซ้ายไปขวา)");
+  cube_dropper_left_drop_2 = calibrateCubeDropper(CHANNEL_DROP_LEFT, cube_dropper_left_drop_2, "ตำแหน่งปล่อยซ้ายช่อง 2 (นับจากขวาไปซ้าย)");
 
   // RIGHT
   cube_dropper_right_closed = calibrateCubeDropper(CHANNEL_DROP_RIGHT, cube_dropper_right_closed, "ตำแหน่งปิดขวา RIGHT CLOSED");
