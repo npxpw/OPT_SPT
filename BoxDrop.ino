@@ -288,13 +288,23 @@ void cubeDrop(byte channel, char slot)
   }
 }
 
-void cubeDropLeft(char slot)
+void cubeDropLeft(char slot, bool set = false)
 {
+  if (set)
+  {
+    SetFront(30);
+  }
+
   cubeDrop(CHANNEL_DROP_LEFT, slot);
 }
 
-void cubeDropRight(char slot)
+void cubeDropRight(char slot, bool set = false)
 {
+  if (set)
+  {
+    SetFront(30);
+  }
+
   cubeDrop(CHANNEL_DROP_RIGHT, slot);
 }
 
